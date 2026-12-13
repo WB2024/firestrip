@@ -6,7 +6,7 @@
 [CmdletBinding()]
 param(
     [switch]$VerboseOutput,
-    [int]$MaxErrorLines = 30
+    [ValidateRange(1, 300)][int]$MaxErrorLines = 30
 )
 
 Set-StrictMode -Version Latest
@@ -60,6 +60,12 @@ function Invoke-QuietGate {
 
 Push-Location $root
 try {
+    foreach ($tool in 'python') {
+        if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
+            Write-Output "[FAIL] $tool (not found in PATH)"
+            exit 1
+        }
+    }
     Invoke-QuietGate 'py-syntax' {
         $code = @'
 import os, py_compile, sys
@@ -80,9 +86,13 @@ if errs:
 '@
         python -c $code
     }
+    $hasPyTests = @(Get-ChildItem -LiteralPath 'tests' -Filter 'test_*.py' -Recurse -ErrorAction SilentlyContinue).Count -gt 0
     python -m pytest --version 2>$null | Out-Null
     if ($LASTEXITCODE -eq 0) {
         Invoke-QuietGate 'pytest' { python -m pytest -q }
+    } elseif ($hasPyTests) {
+        Write-Output '[FAIL] pytest (tests exist but pytest is not installed: pip install pytest)'
+        exit 1
     }
 } finally {
     Pop-Location

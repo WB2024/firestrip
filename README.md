@@ -437,3 +437,7 @@ If you do not accept these terms, do not use firestrip.
 ## License
 
 [MIT](LICENSE)
+
+## Verify (Windows)
+
+Verify entry point (Windows): `.\scripts\verify.ps1` runs `py-syntax` and `pytest` as quiet-on-pass gates; a missing `python` fails closed.
